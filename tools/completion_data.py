@@ -56,15 +56,44 @@ def make_map(theta: float, seed: int, size: int = 512, keep: float = 0.25,
 
 
 def make_split(train_theta: float = 0.0, test_thetas=(0.0, 30.0, 45.0, 60.0),
-               n_train: int = 4, n_test: int = 2, size: int = 512, keep: float = 0.25,
-               occl: int = 16):
-    """-> (train_maps, {theta: [maps]}) with disjoint seed pools."""
+               n_train: int = 4, n_val: int = 2, n_test: int = 2, size: int = 512,
+               keep: float = 0.25, occl: int = 16):
+    """-> (train, val, {theta: [maps]}).
+
+    The validation maps share the training direction (theta = train_theta) and use their own seed
+    pool: early stopping must never look at an unseen direction, or the test set stops being one.
+    """
     train = [make_map(train_theta, 10_000 + i, size, keep, occl) for i in range(n_train)]
+    val = [make_map(train_theta, 15_000 + i, size, keep, occl) for i in range(n_val)]
     test = {}
     for t in test_thetas:
         base = 20_000 + int(t * 10)
         test[t] = [make_map(t, base + i, size, keep, occl) for i in range(n_test)]
-    return train, test
+    return train, val, test
+
+
+def context_features(m: Map, centres: np.ndarray, radii=(12.0, 28.0, 52.0), dirs: int = 8
+                     ) -> np.ndarray:
+    """Observation context for coordinate models: heights sampled on a fixed polar stencil.
+
+    Without this a coordinate MLP cannot see the mask at all, so it is not doing the completion task
+    and its score says nothing about the architecture. Each sample returns (value, observed flag);
+    unobserved or out-of-bounds samples are (0, 0).
+    """
+    size = m.height.shape[0]
+    ang = np.arange(dirs) * (2 * np.pi / dirs)
+    dz = np.array([r * np.sin(a) for r in radii for a in ang])
+    dx = np.array([r * np.cos(a) for r in radii for a in ang])
+    zs = np.rint(centres[:, :1] + dz[None, :]).astype(np.int32)
+    xs = np.rint(centres[:, 1:2] + dx[None, :]).astype(np.int32)
+    inside = (zs >= 0) & (zs < size) & (xs >= 0) & (xs < size)
+    zc, xc = np.clip(zs, 0, size - 1), np.clip(xs, 0, size - 1)
+    vals = np.where(inside, m.height[zc, xc], 0.0) / RELIEF
+    seen = (inside & m.observed[zc, xc]).astype(np.float32)
+    out = np.zeros((len(centres), 2 * len(dz)), dtype=np.float32)
+    out[:, 0::2] = vals
+    out[:, 1::2] = seen
+    return out
 
 
 def patch_stack(m: Map, centres: np.ndarray, win: int = WIN) -> tuple[np.ndarray, np.ndarray]:
@@ -82,9 +111,19 @@ def patch_stack(m: Map, centres: np.ndarray, win: int = WIN) -> tuple[np.ndarray
     return out, mk
 
 
-def sample_centres(m: Map, rng: np.random.Generator, n: int) -> np.ndarray:
+def sample_centres(m: Map, rng: np.random.Generator, n: int, holes_only: bool = True) -> np.ndarray:
+    """Sample query centres.
+
+    holes_only=True is the honest default: the task is completion, so both training and validation
+    look at missing pixels. Sampling everywhere would let a model score well by copying the value it
+    was shown, and the validation number would then not be comparable to the hole-only test score.
+    """
     size = m.height.shape[0]
-    return np.stack([rng.integers(0, size, n), rng.integers(0, size, n)], axis=1)
+    if not holes_only:
+        return np.stack([rng.integers(0, size, n), rng.integers(0, size, n)], axis=1)
+    hz, hx = np.nonzero(m.holes)
+    idx = rng.integers(0, len(hz), n)
+    return np.stack([hz[idx], hx[idx]], axis=1)
 
 
 def eval_centres(m: Map, stride: int = 8) -> np.ndarray:
@@ -102,7 +141,10 @@ def coords_norm(centres: np.ndarray, size: int) -> np.ndarray:
 def fill_from_centres(m: Map, centres: np.ndarray, preds: np.ndarray, stride: int = 8) -> np.ndarray:
     """Scatter coarse predictions back to a full map (nearest, then keep observed pixels exact)."""
     size = m.height.shape[0]
-    g = np.full((size // stride + 1, size // stride + 1), np.nan, dtype=np.float32)
+    # the sampling grid has exactly ceil(size/stride) cells; padding it to size//stride+1 would
+    # stretch the coarse grid by 65/64 and shift every prediction by up to one stride
+    n = len(range(0, size, stride))
+    g = np.full((n, n), np.nan, dtype=np.float32)
     g[centres[:, 0] // stride, centres[:, 1] // stride] = preds
     # any coarse cell the stride grid did not reach takes its nearest predicted neighbour
     if np.isnan(g).any():
@@ -116,16 +158,19 @@ def fill_from_centres(m: Map, centres: np.ndarray, preds: np.ndarray, stride: in
     return np.where(m.observed, m.height, full).astype(np.float32)
 
 
-def checks(train, test, verbose: bool = True) -> bool:
+def checks(train, val, test, verbose: bool = True) -> bool:
     """The three pre-flight checks: no leakage, same observable pixels, holes only."""
     ok = True
-    train_seeds = {m.seed for m in train}
+    train_seeds = {m.seed for m in train} | {m.seed for m in val}
     test_seeds = {m.seed for ms in test.values() for m in ms}
     if train_seeds & test_seeds:
         print("  FAIL: train and test share a map seed", file=sys.stderr)
         ok = False
     else:
-        print(f"  ok  no map-seed overlap ({len(train_seeds)} train, {len(test_seeds)} test)")
+        print(f"  ok  no map-seed overlap ({len(train_seeds)} train+val, {len(test_seeds)} test)")
+    val_dirs = {m.theta for m in val}
+    print(f"  ok  validation directions {sorted(val_dirs)} (must be training direction only)"
+          if val_dirs <= {train[0].theta} else f"  FAIL: validation sees other directions {val_dirs}")
 
     for t, ms in test.items():
         for m in ms:
