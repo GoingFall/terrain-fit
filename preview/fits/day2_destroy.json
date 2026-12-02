@@ -1,0 +1,182 @@
+{
+  "identity": {
+    "L1": {
+      "rmse": 0.0,
+      "rmse_rel": 0.0,
+      "mae": 0.0,
+      "bias": 0.0,
+      "ks": 0.0,
+      "n": 262144
+    },
+    "L2": {
+      "ssim8": 1.0,
+      "grad_hist_tv": 0.0,
+      "truth_aniso": 0.07256899373726787
+    },
+    "L3": {
+      "geomorph_tv": 0.0,
+      "ridge_share_pred": 2.4021148681640625,
+      "ridge_share_truth": 2.4021148681640625,
+      "peak_share_pred": 0.513458251953125,
+      "peak_share_truth": 0.513458251953125,
+      "hollow_share_pred": 4.534912109375,
+      "hollow_share_truth": 4.534912109375,
+      "skel_per_km2_pred": 4840.850830078125,
+      "skel_per_km2_truth": 4840.850830078125,
+      "skel_dominant_share_pred": 0.34278959810874704,
+      "skel_dominant_share_truth": 0.34278959810874704,
+      "skel_components_pred": 55,
+      "skel_components_truth": 55
+    }
+  },
+  "permute": {
+    "L1": {
+      "rmse": 68.61746735913697,
+      "rmse_rel": 1.4133319681635677,
+      "mae": 54.87615966796875,
+      "bias": 0.0,
+      "ks": 0.0,
+      "n": 262144
+    },
+    "L2": {
+      "ssim8": 0.26272448897361755,
+      "grad_hist_tv": 0.15087817073742435,
+      "truth_aniso": 0.07256899373726787
+    },
+    "L3": {
+      "geomorph_tv": 0.7376976013183594,
+      "ridge_share_pred": 0.0,
+      "ridge_share_truth": 2.4021148681640625,
+      "peak_share_pred": 11.777496337890625,
+      "peak_share_truth": 0.513458251953125,
+      "hollow_share_pred": 14.0625,
+      "hollow_share_truth": 4.534912109375,
+      "skel_per_km2_pred": 0.0,
+      "skel_per_km2_truth": 4840.850830078125,
+      "skel_dominant_share_pred": 0.0,
+      "skel_dominant_share_truth": 0.34278959810874704,
+      "skel_components_pred": 0,
+      "skel_components_truth": 55
+    }
+  },
+  "blur": {
+    "L1": {
+      "rmse": 0.47625727068174106,
+      "rmse_rel": 0.009809595889073632,
+      "mae": 0.3529560266761109,
+      "bias": -2.1245796233415604e-09,
+      "ks": 0.006679534912109375,
+      "n": 262144
+    },
+    "L2": {
+      "ssim8": 0.9998703598976135,
+      "grad_hist_tv": 0.05037693410019611,
+      "truth_aniso": 0.07256899373726787
+    },
+    "L3": {
+      "geomorph_tv": 0.011074066162109375,
+      "ridge_share_pred": 2.66571044921875,
+      "ridge_share_truth": 2.4021148681640625,
+      "peak_share_pred": 0.516510009765625,
+      "peak_share_truth": 0.513458251953125,
+      "hollow_share_pred": 4.9892425537109375,
+      "hollow_share_truth": 4.534912109375,
+      "skel_per_km2_pred": 2296.44775390625,
+      "skel_per_km2_truth": 4840.850830078125,
+      "skel_dominant_share_pred": 0.3920265780730897,
+      "skel_dominant_share_truth": 0.34278959810874704,
+      "skel_components_pred": 19,
+      "skel_components_truth": 55
+    }
+  },
+  "truncate": {
+    "L1": {
+      "rmse": 8.103568348376328,
+      "rmse_rel": 0.16691132220043448,
+      "mae": 2.2669944763183594,
+      "bias": -2.2669944763183594,
+      "ks": 0.14344024658203125,
+      "n": 262144
+    },
+    "L2": {
+      "ssim8": 0.9343560338020325,
+      "grad_hist_tv": 0.021827361483033637,
+      "truth_aniso": 0.07256899373726787
+    },
+    "L3": {
+      "geomorph_tv": 0.16654586791992188,
+      "ridge_share_pred": 2.4021148681640625,
+      "ridge_share_truth": 2.4021148681640625,
+      "peak_share_pred": 0.513458251953125,
+      "peak_share_truth": 0.513458251953125,
+      "hollow_share_pred": 4.3262481689453125,
+      "hollow_share_truth": 4.534912109375,
+      "skel_per_km2_pred": 4840.850830078125,
+      "skel_per_km2_truth": 4840.850830078125,
+      "skel_dominant_share_pred": 0.34278959810874704,
+      "skel_dominant_share_truth": 0.34278959810874704,
+      "skel_components_pred": 55,
+      "skel_components_truth": 55
+    }
+  },
+  "fill_valley": {
+    "L1": {
+      "rmse": 0.9919183320914391,
+      "rmse_rel": 0.020430801988287627,
+      "mae": 0.43350982666015625,
+      "bias": 0.43350982666015625,
+      "ks": 0.011077880859375,
+      "n": 262144
+    },
+    "L2": {
+      "ssim8": 0.9967827796936035,
+      "grad_hist_tv": 0.15017579950927698,
+      "truth_aniso": 0.07256899373726787
+    },
+    "L3": {
+      "geomorph_tv": 0.030216217041015625,
+      "ridge_share_pred": 5.132293701171875,
+      "ridge_share_truth": 2.4021148681640625,
+      "peak_share_pred": 0.7129669189453125,
+      "peak_share_truth": 0.513458251953125,
+      "hollow_share_pred": 4.050445556640625,
+      "hollow_share_truth": 4.534912109375,
+      "skel_per_km2_pred": 2811.431884765625,
+      "skel_per_km2_truth": 4840.850830078125,
+      "skel_dominant_share_pred": 0.14789687924016282,
+      "skel_dominant_share_truth": 0.34278959810874704,
+      "skel_components_pred": 29,
+      "skel_components_truth": 55
+    }
+  },
+  "noise": {
+    "L1": {
+      "rmse": 1.9968843090503867,
+      "rmse_rel": 0.041130349739282854,
+      "mae": 1.593703481121338,
+      "bias": 0.0012537644506664947,
+      "ks": 0.008136749267578125,
+      "n": 262144
+    },
+    "L2": {
+      "ssim8": 0.9996848106384277,
+      "grad_hist_tv": 0.11398653547195076,
+      "truth_aniso": 0.07256899373726787
+    },
+    "L3": {
+      "geomorph_tv": 0.6406936645507812,
+      "ridge_share_pred": 0.0,
+      "ridge_share_truth": 2.4021148681640625,
+      "peak_share_pred": 11.77215576171875,
+      "peak_share_truth": 0.513458251953125,
+      "hollow_share_pred": 15.781402587890625,
+      "hollow_share_truth": 4.534912109375,
+      "skel_per_km2_pred": 0.0,
+      "skel_per_km2_truth": 4840.850830078125,
+      "skel_dominant_share_pred": 0.0,
+      "skel_dominant_share_truth": 0.34278959810874704,
+      "skel_components_pred": 0,
+      "skel_components_truth": 55
+    }
+  }
+}
