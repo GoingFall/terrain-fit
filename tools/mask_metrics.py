@@ -71,8 +71,20 @@ def block_mean(a: np.ndarray, k: int) -> np.ndarray:
     return a[:h, :w].reshape(h // k, k, w // k, k).mean(axis=(1, 3))
 
 
+def _ssim(a: np.ndarray, b: np.ndarray, win: int = 7) -> np.ndarray:
+    """SSIM map with a uniform window (no scikit-image dependency)."""
+    from scipy.ndimage import uniform_filter
+
+    mu_a = uniform_filter(a, win)
+    mu_b = uniform_filter(b, win)
+    va = uniform_filter(a * a, win) - mu_a ** 2
+    vb = uniform_filter(b * b, win) - mu_b ** 2
+    cov = uniform_filter(a * b, win) - mu_a * mu_b
+    c1, c2 = 0.01 ** 2, 0.03 ** 2
+    return ((2 * mu_a * mu_b + c1) * (2 * cov + c2)) / ((mu_a ** 2 + mu_b ** 2 + c1) * (va + vb + c2))
+
+
 def ssim8(pred: np.ndarray, truth: np.ndarray, valid: np.ndarray, mask=None, k: int = 8) -> float:
-    from skimage.metrics import structural_similarity
 
     sel = valid & (mask if mask is not None else True)
     lo, hi = float(truth[sel].min()), float(truth[sel].max())
@@ -84,8 +96,7 @@ def ssim8(pred: np.ndarray, truth: np.ndarray, valid: np.ndarray, mask=None, k: 
     vb = block_mean(sel.astype(np.float64), k) > 0.5
     if vb.sum() < 49:
         return float("nan")
-    _, smap = structural_similarity(tb, pb, data_range=1.0, win_size=7, full=True)
-    return float(np.mean(smap[vb]))
+    return float(np.mean(_ssim(tb, pb)[vb]))
 
 
 def grad_hist(field: np.ndarray, valid: np.ndarray, bins: int = 36, sigma: float = 1.0) -> np.ndarray:
@@ -124,13 +135,18 @@ def l2_scores(pred: np.ndarray, truth: np.ndarray, valid: np.ndarray, mask=None)
 def ridge_skeleton(forms: np.ndarray, valid: np.ndarray) -> dict:
     """Connectivity of the ridge class: how long the ridges actually are, not just how many cells."""
     from scipy.ndimage import label
-    from skimage.morphology import skeletonize
 
     ridge = (forms == FORMS.index("ridge")) & valid
     if not ridge.any():
         return {"skel_px": 0, "skel_per_km2": 0.0, "components": 0, "components_per_km2": 0.0,
-                "dominant_share": 0.0, "mean_len": 0.0}
-    sk = skeletonize(ridge)
+                "dominant_share": 0.0, "mean_len": 0.0, "thinned": False}
+    try:
+        from skimage.morphology import skeletonize
+        sk = skeletonize(ridge)
+        thinned = True
+    except Exception:                      # scikit-image is absent in the GPU env
+        sk = ridge
+        thinned = False
     lab, n = label(sk, structure=np.ones((3, 3)))
     sizes = np.bincount(lab.ravel())[1:]
     area_km2 = float(valid.sum()) / 1e6          # one block is one metre
@@ -142,6 +158,7 @@ def ridge_skeleton(forms: np.ndarray, valid: np.ndarray) -> dict:
         "components_per_km2": float(n / area_km2) if area_km2 else 0.0,
         "dominant_share": float(sizes.max() / total) if total else 0.0,
         "mean_len": float(total / n) if n else 0.0,
+        "thinned": thinned,
     }
 
 
@@ -173,6 +190,7 @@ def l3_scores(pred: np.ndarray, truth: np.ndarray, valid: np.ndarray, mask=None,
         "skel_dominant_share_truth": st["dominant_share"],
         "skel_components_pred": sp["components"],
         "skel_components_truth": st["components"],
+        "skel_thinned": bool(sp["thinned"]),
     }
 
 
