@@ -1,22 +1,29 @@
-2x training run: 88.9k steps in 40 minutes, but samples still collapse toward the mean
+Audit of the local state against protocol v3
 
-Retrained at 2x downsampling (64x64 crops covering 128 blocks, 9928 crops) after the 4x data turned out
-to be featureless. On the GPU: 88,860 steps in 2400 s, loss 0.0060 (against 0.0101 at 4x, which is the
-expected direction: more structure in the data).
+Verified, and the correction about slope is confirmed: the 0.05 figure is the std of the 16 regional
+*medians*, not the spread of the map's slope values. Measured for r.0.0:
 
-Comparing samples with real crops at the same scale (preview/images/layout_2x_vs_real.png):
+    pixel-level slope   mean 0.78   std 0.533   p50 0.71  p90 1.50  p99 2.50  flat(<0.3) 13.6%
+    16 regional medians mean 0.69   std 0.050  range 0.50..0.71
+    ratio of the two stds: 11x
 
-    sampled tile std   0.06 - 0.13
-    real crop std      0.09 - 0.13
+So the generator's target has to be the full-map slope histogram, now frozen in
+preview/fits/slope_histograms.json for four regions. The histograms are spiky (empty alternate bins at
+0.1 resolution) because the reference is block-quantised; a continuous generator cannot reproduce that
+without quantising to blocks as well.
 
-and visually the samples have the right kind of mottling but none of the slope faces: the real crops
-show large coherent gradients, the samples are flatter and rounder.
+Reusable as-is: world_layers.py (region reader), geomorphons.py (the classifier behind the L3 metric,
+parameters can be frozen), terrain_metrics.py (descriptive statistics only, per v3), the 16-region
+descriptive baseline, and five conda environments with CUDA torch (medical_report etc.) for the pilot.
 
-Diagnosis: the per-crop variance is small compared with the unit-variance noise the model is trained to
-predict. In [-1, 1] space a crop has std about 0.1, so the optimal epsilon prediction is dominated by
-zero -- predicting "noise" is easy and collapses toward the mean. Two standard remedies:
-  * standardise each crop (subtract its own mean, divide by its own std) and supply the global level and
-    relief from a separate low-frequency field, so the model only has to learn shape
-  * predict v instead of epsilon, which behaves better when the data range is narrow
+Missing and needed before the main table:
+  * an anisotropic ridge generator with a direction parameter, plus its monotonicity check
+  * the uniform I/O: masked window + global coordinates -> centre pixel
+  * the four models: bilinear, Fourier MLP, coordinate MLP, CNN
+  * L2 metrics: 8x-downsampled SSIM, gradient-orientation histogram distance
+  * L3 metrics: ridge skeleton connectivity (components, longest crest, match rate)
+  * the sabotage validation (crest rounding, truncation, valley filling)
+  * the run harness: 4 models x 4 angles x 5 seeds
 
-Both are small changes to the training script, and at 40 minutes per run they are cheap to test.
+Not on the v3 path but kept as Day-12 material: the current mod at distance 0.251, the patch/tile
+texture work, and the 2x layout diffusion checkpoint.
